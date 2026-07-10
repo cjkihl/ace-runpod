@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  acestep:
+    build:
+      context: .
+      dockerfile: Dockerfile.runpod
+    image: ghcr.io/cjkihl/ace-runpod:latest
+    ports:
+      - "7860:7860"
+      - "8001:8001"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - ACESTEP_CONFIG_PATH=acestep-v15-xl-sft
+      - ACESTEP_LM_MODEL_PATH=acestep-5Hz-lm-4B
+      - ACESTEP_LLM_BACKEND=vllm
+      - ACESTEP_INIT_SERVICE=true
+    volumes:
+      - acestep_workspace:/workspace
+    shm_size: "2gb"
+    restart: unless-stopped
+
+volumes:
+  acestep_workspace:

@@ -1,0 +1,100 @@
+# =============================================================================
+# ACE-Step 1.5 — RunPod Pod
+# =============================================================================
+#
+# Builds ACE-Step 1.5 for RunPod with persistent /workspace volume support.
+# Models (XL sft + 4B LM) are downloaded to the volume on first run (~27GB).
+#
+# Build:
+#   docker build -f Dockerfile.runpod -t ace-runpod .
+#
+# Local test:
+#   docker compose up
+#
+# =============================================================================
+
+ARG CUDA_VERSION=12.8.1
+ARG ACE_STEP_REF=main
+
+# ==================== Base image ====================
+FROM nvidia/cuda:${CUDA_VERSION}-runtime-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV LANG=C.UTF-8
+ENV LC_ALL=C.UTF-8
+
+# ==================== System packages ====================
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        software-properties-common \
+        build-essential \
+        git \
+        curl \
+        wget \
+        # Audio libraries
+        libsndfile1 \
+        libsndfile1-dev \
+        ffmpeg \
+        # Python build deps
+        libffi-dev \
+        libssl-dev \
+        # Persistence
+        bindfs \
+        rsync \
+    && add-apt-repository ppa:deadsnakes/ppa \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+        python3.11 \
+        python3.11-dev \
+        python3.11-venv \
+    && rm -rf /var/lib/apt/lists/*
+
+# ==================== uv ====================
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+# ==================== Clone ACE-Step source ====================
+# Cloning from GitHub keeps the build context tiny (just start.sh).
+# Use ACE_STEP_REF to pin a tag (e.g. v0.1.8) for reproducible builds.
+RUN git clone --depth 1 --branch ${ACE_STEP_REF} \
+    https://github.com/ace-step/ACE-Step-1.5.git /app
+
+WORKDIR /app
+
+# ==================== Install dependencies ====================
+# --frozen uses the repo's uv.lock for exact reproducible builds.
+# Prebuilt wheels only: torch 2.10+cu128, flash-attn 2.8.3 prebuilt,
+# triton prebuilt. No nvcc required — runtime base image is sufficient.
+RUN uv sync --frozen --no-dev --python python3.11
+
+# ==================== Runtime directories ====================
+# /workspace is the RunPod network volume mount point.
+# Model dirs are created by start.sh at runtime.
+RUN mkdir -p /app/gradio_outputs /app/output
+
+# ==================== Environment ====================
+# Bind to all interfaces for Docker port-mapping
+ENV GRADIO_SERVER_NAME=0.0.0.0
+
+# Models: download directly to the RunPod volume via env var (ACE-Step-native).
+# start.sh creates /workspace dirs and sets up bindfs/symlinks for other paths.
+ENV ACESTEP_CHECKPOINTS_DIR=/workspace/checkpoints
+ENV HF_HOME=/workspace/hf_cache
+
+# Default models: largest available (XL sft 4B DiT + 4B LM)
+ENV ACESTEP_CONFIG_PATH=acestep-v15-xl-sft
+ENV ACESTEP_LM_MODEL_PATH=acestep-5Hz-lm-4B
+ENV ACESTEP_LLM_BACKEND=vllm
+ENV ACESTEP_INIT_SERVICE=true
+ENV ACESTEP_INIT_LLM=auto
+
+# Disable tokenizers parallelism warnings
+ENV TOKENIZERS_PARALLELISM=false
+
+# ==================== Ports ====================
+# 7860 = Gradio web UI | 8001 = REST API server
+EXPOSE 7860 8001
+
+# ==================== Entrypoint ====================
+COPY start.sh /start.sh
+RUN chmod +x /start.sh
+
+ENTRYPOINT ["/start.sh"]
