@@ -19,6 +19,9 @@ ARG ACE_STEP_REF=main
 # ==================== Base image ====================
 FROM nvidia/cuda:${CUDA_VERSION}-runtime-ubuntu22.04
 
+# Re-declare after FROM (ARGs before FROM are only available in FROM instructions)
+ARG ACE_STEP_REF=main
+
 ENV DEBIAN_FRONTEND=noninteractive
 ENV LANG=C.UTF-8
 ENV LC_ALL=C.UTF-8
