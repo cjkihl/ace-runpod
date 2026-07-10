@@ -76,8 +76,8 @@ ENV GRADIO_SERVER_NAME=0.0.0.0
 
 # Models: download directly to the RunPod volume via env var (ACE-Step-native).
 # start.sh creates /workspace dirs and sets up bindfs/symlinks for other paths.
-ENV ACESTEP_CHECKPOINTS_DIR=/workspace/checkpoints
-ENV HF_HOME=/workspace/hf_cache
+ENV ACESTEP_CHECKPOINTS_DIR=/workspace/ace/checkpoints
+ENV HF_HOME=/workspace/ace/hf_cache
 
 # Default models: largest available (XL sft 4B DiT + 4B LM)
 ENV ACESTEP_CONFIG_PATH=acestep-v15-xl-sft

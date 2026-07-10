@@ -12,12 +12,12 @@ echo "==========================================="
 # 1. Ensure Persistent Storage Target Directories Exist
 # -------------------------------------------------------------------------
 echo "=== Creating persistent directories ==="
-mkdir -p /workspace/checkpoints \
-         /workspace/gradio_outputs \
-         /workspace/lora_output \
-         /workspace/lokr_output \
-         /workspace/hf_cache \
-         /workspace/acestep_cache
+mkdir -p /workspace/ace/checkpoints \
+         /workspace/ace/gradio_outputs \
+         /workspace/ace/lora_output \
+         /workspace/ace/lokr_output \
+         /workspace/ace/hf_cache \
+         /workspace/ace/acestep_cache
 
 # -------------------------------------------------------------------------
 # 2. Pre-warm models (idempotent — skips if already present)
@@ -74,10 +74,10 @@ if [ -c /dev/fuse ]; then
         assert_mounted "$dst"
     }
 
-    do_bindfs /workspace/gradio_outputs   /app/gradio_outputs
-    do_bindfs /workspace/lora_output      /app/lora_output
-    do_bindfs /workspace/lokr_output      /app/lokr_output
-    do_bindfs /workspace/acestep_cache    /app/.cache
+    do_bindfs /workspace/ace/gradio_outputs   /app/gradio_outputs
+    do_bindfs /workspace/ace/lora_output      /app/lora_output
+    do_bindfs /workspace/ace/lokr_output      /app/lokr_output
+    do_bindfs /workspace/ace/acestep_cache    /app/.cache
 
     # -----------------------------------------------------------------
     # Canary test: verify writes go to the volume, not ephemeral disk
@@ -85,7 +85,7 @@ if [ -c /dev/fuse ]; then
     echo "=== Verifying persistence ==="
     CANARY=".volumetest_$$"
     date > "/app/gradio_outputs/$CANARY"
-    if [ -f "/workspace/gradio_outputs/$CANARY" ]; then
+    if [ -f "/workspace/ace/gradio_outputs/$CANARY" ]; then
         rm -f "/app/gradio_outputs/$CANARY"
         echo "  Persistence verified: writes reach the volume."
     else
@@ -108,10 +108,10 @@ else
         echo "  Symlinked $src -> $dst"
     }
 
-    do_symlink /workspace/gradio_outputs   /app/gradio_outputs
-    do_symlink /workspace/lora_output      /app/lora_output
-    do_symlink /workspace/lokr_output      /app/lokr_output
-    do_symlink /workspace/acestep_cache    /app/.cache
+    do_symlink /workspace/ace/gradio_outputs   /app/gradio_outputs
+    do_symlink /workspace/ace/lora_output      /app/lora_output
+    do_symlink /workspace/ace/lokr_output      /app/lokr_output
+    do_symlink /workspace/ace/acestep_cache    /app/.cache
 fi
 
 echo "=== All mounts configured ==="
@@ -147,7 +147,7 @@ else
         --init_llm true \
         --language en \
         --download-source huggingface \
-        --allowed-path /workspace/gradio_outputs \
-        --allowed-path /workspace/lora_output \
+        --allowed-path /workspace/ace/gradio_outputs \
+        --allowed-path /workspace/ace/lora_output \
         ${ACESTEP_EXTRA_ARGS:-}
 fi

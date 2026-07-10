@@ -12,7 +12,7 @@ ACE-Step 1.5 XL (4B DiT) + 4B LM — the largest and highest quality music gener
 ### What's on the volume
 
 ```
-/workspace/
+/workspace/ace/
 ├── checkpoints/          # All model weights (~27GB for XL sft + 4B LM)
 │   ├── acestep-v15-xl-sft/    # XL DiT (4B, ~9GB bf16)
 │   ├── acestep-5Hz-lm-4B/     # LM (4B, ~8GB bf16)
