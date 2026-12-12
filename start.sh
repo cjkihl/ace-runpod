@@ -1,6 +1,10 @@
 #!/bin/bash
 set -e
 
+# Container log on the volume, so a failed/terminated pod can be diagnosed afterwards (RunPod S3, no pod needed).
+mkdir -p /workspace/ace/logs
+exec > >(tee -a "/workspace/ace/logs/${RUNPOD_POD_ID:-local}-$(date -u +%Y%m%dT%H%M%SZ).log") 2>&1
+
 echo "==========================================="
 echo "  ACE-Step 1.5 — RunPod"
 cat /app/ACE_STEP_VERSION 2>/dev/null || true
@@ -117,6 +121,14 @@ else
     do_symlink /workspace/ace/lokr_output      /app/lokr_output
     do_symlink /workspace/ace/acestep_cache    /app/.cache
 fi
+
+# The API's ensure_model_downloaded() checks <project_root>/checkpoints (= /app/checkpoints), not
+# ACESTEP_CHECKPOINTS_DIR, so without this it re-downloads the DiT onto the container disk at every boot.
+if [ ! -L /app/checkpoints ]; then
+    rm -rf /app/checkpoints
+    ln -s /workspace/ace/checkpoints /app/checkpoints
+fi
+echo "  /app/checkpoints -> $(readlink /app/checkpoints)"
 
 echo "=== All mounts configured ==="
 
