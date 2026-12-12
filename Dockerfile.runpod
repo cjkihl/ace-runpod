@@ -14,13 +14,13 @@
 # =============================================================================
 
 ARG CUDA_VERSION=12.8.1
-ARG ACE_STEP_REF=main
+ARG ACE_STEP_REF=ca1e85f5
 
 # ==================== Base image ====================
 FROM nvidia/cuda:${CUDA_VERSION}-runtime-ubuntu22.04
 
 # Re-declare after FROM (ARGs before FROM are only available in FROM instructions)
-ARG ACE_STEP_REF=main
+ARG ACE_STEP_REF
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV LANG=C.UTF-8
@@ -56,9 +56,10 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
 # ==================== Clone ACE-Step source ====================
 # Cloning from GitHub keeps the build context tiny (just start.sh).
-# Use ACE_STEP_REF to pin a tag (e.g. v0.1.8) for reproducible builds.
-RUN git clone --depth 1 --branch ${ACE_STEP_REF} \
-    https://github.com/ace-step/ACE-Step-1.5.git /app
+# ACE_STEP_REF may be a branch, tag or commit SHA (pinned: main @ ca1e85f, 2026-08-29).
+RUN git clone https://github.com/ace-step/ACE-Step-1.5.git /app \
+    && git -C /app checkout --detach ${ACE_STEP_REF} \
+    && git -C /app log -1 --format='ACE-Step %h %ci %s' | tee /app/ACE_STEP_VERSION
 
 WORKDIR /app
 

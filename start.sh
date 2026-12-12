@@ -3,6 +3,7 @@ set -e
 
 echo "==========================================="
 echo "  ACE-Step 1.5 — RunPod"
+cat /app/ACE_STEP_VERSION 2>/dev/null || true
 echo "==========================================="
 echo "GPU Info:"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || echo "No GPU detected"
@@ -31,7 +32,10 @@ echo "=== Ensuring models are present on volume ==="
 uv run --no-sync acestep-download --model acestep-v15-xl-sft
 
 # Download 4B LM (separate repo, skip-main since main is already there).
-uv run --no-sync acestep-download --model acestep-5Hz-lm-4B --skip-main
+# Skipped when the LM is disabled (ACESTEP_INIT_LLM=false, e.g. API-mode cover runs).
+if [ "${ACESTEP_INIT_LLM:-auto}" != "false" ]; then
+    uv run --no-sync acestep-download --model acestep-5Hz-lm-4B --skip-main
+fi
 
 echo "=== Models ready ==="
 
